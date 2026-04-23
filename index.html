@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Zuma Stock Redistribution</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+:root {
+  --accent: #00E273; --accent-dark: #00c463; --accent-soft: rgba(0,226,115,0.12);
+  --navy: #002A3A; --navy-soft: rgba(0,42,58,0.06);
+  --gold: #D4A24C; --gold-soft: rgba(212,162,76,0.18);
+  --bg: #f6f7f9; --card: #ffffff;
+  --border: #e5e7eb; --border-soft: #f1f5f9;
+  --muted: #f8fafc;
+  --fg: #0f172a; --fg-muted: #1f2937; --fg-soft: #334155;
+  --danger: #ef4444; --warning: #f59e0b; --success: #16a34a;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 2px 6px rgba(0,0,0,0.05);
+  --radius: 4px; --radius-sm: 3px; --radius-pill: 999px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif; font-size: 14px; color: var(--fg); background: var(--bg); -webkit-font-smoothing: antialiased; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,42,58,0.25); border-radius: 3px; }
+
+.top-strip { height: 3px; background: linear-gradient(90deg, var(--navy) 0%, var(--navy) 35%, var(--accent) 100%); }
+.shell { max-width: 1700px; margin: 0 auto; padding: 18px 22px 40px; }
+
+.header { display: flex; align-items: center; justify-content: space-between; background: var(--navy); padding: 12px 16px; border-radius: var(--radius); margin-bottom: 12px; color: #fff; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark { width: 28px; height: 28px; background: var(--accent); border-radius: 6px 6px 18px 6px; display: flex; align-items: center; justify-content: center; color: var(--navy); font-weight: 900; font-size: 14px; letter-spacing: -0.04em; }
+.brand-title { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+.brand-sub { font-size: 10px; color: rgba(255,255,255,0.55); text-transform: uppercase; letter-spacing: 0.14em; margin-top: 1px; }
+.header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pill { font-size: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.75); padding: 4px 10px; border-radius: var(--radius-sm); display: inline-flex; align-items: center; gap: 6px; }
+.pill strong { color: #fff; font-weight: 600; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+@media (max-width: 700px) { .kpi-grid { grid-template-columns: 1fr; } }
+.kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 14px 10px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 4px; border-left: 3px solid transparent; }
+.kpi-card.surplus { border-left-color: var(--warning); }
+.kpi-card.deficit { border-left-color: var(--danger); }
+.kpi-card.ok { border-left-color: var(--success); }
+.kpi-label { font-size: 9px; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.15em; }
+.kpi-value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi-value.surplus { color: var(--warning); }
+.kpi-value.deficit { color: var(--danger); }
+.kpi-value.ok { color: var(--success); }
+.kpi-sub { font-size: 10px; color: var(--fg-soft); }
+
+.tab-nav { display: flex; flex-wrap: wrap; gap: 4px; background: var(--card); border: 1px solid var(--border); padding: 5px; border-radius: var(--radius); margin-bottom: 10px; box-shadow: var(--shadow-sm); width: fit-content; }
+.tab-btn { font: inherit; font-size: 11.5px; font-weight: 600; padding: 7px 16px; background: transparent; border: none; border-radius: var(--radius-pill); color: var(--fg-muted); cursor: pointer; transition: all 0.18s cubic-bezier(0.4,0,0.2,1); letter-spacing: 0.01em; }
+.tab-btn:hover { color: var(--fg); background: var(--muted); }
+.tab-btn.active { color: #fff; background: var(--navy); box-shadow: 0 1px 3px rgba(0,42,58,0.35), inset 0 -2px 0 var(--accent); }
+
+.filter-bar { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; box-shadow: var(--shadow-sm); }
+.filter-group { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.filter-label { font-size: 9px; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.12em; }
+.filter-select { font: inherit; font-size: 12px; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card); color: var(--fg); outline: none; cursor: pointer; min-width: 0; }
+.filter-select:focus { border-color: var(--accent); }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { font: inherit; font-size: 11px; font-weight: 600; padding: 5px 11px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); color: var(--fg-muted); cursor: pointer; transition: all 0.15s; }
+.chip:hover { border-color: var(--accent); color: var(--fg); }
+.chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+.chip.surplus.active { background: var(--warning); border-color: var(--warning); }
+.chip.deficit.active { background: var(--danger); border-color: var(--danger); }
+.chip.ok.active { background: var(--success); border-color: var(--success); }
+.chip.protol.active { background: #1d4ed8; border-color: #1d4ed8; }
+.chip.box.active { background: #7c3aed; border-color: #7c3aed; }
+.chip.mutasi.active { background: #d97706; border-color: #d97706; }
+
+.btn { font: inherit; font-size: 11.5px; font-weight: 600; padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card); color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s; }
+.btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.btn-primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+.btn-primary:hover { background: #003c53; border-color: #003c53; color: #fff; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+.card-header { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.card-title { font-size: 10px; font-weight: 700; color: var(--fg); text-transform: uppercase; letter-spacing: 0.15em; }
+.card-meta { font-size: 11px; color: var(--fg-soft); font-variant-numeric: tabular-nums; }
+
+.layout-split { display: grid; grid-template-columns: 1fr 220px; gap: 12px; }
+@media (max-width: 1100px) { .layout-split { grid-template-columns: 1fr; } }
+
+.table-wrap { overflow: auto; max-height: 72vh; }
+table.data { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.data thead tr { background: var(--navy); position: sticky; top: 0; z-index: 4; }
+table.data th { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.9); padding: 8px 10px; text-align: left; white-space: nowrap; border-right: 1px solid rgba(255,255,255,0.06); }
+table.data th.right { text-align: right; }
+table.data th.center { text-align: center; }
+table.data td { padding: 7px 10px; border-bottom: 1px solid var(--border-soft); border-right: 1px solid var(--border-soft); }
+table.data td.right { text-align: right; font-variant-numeric: tabular-nums; }
+table.data td.center { text-align: center; font-variant-numeric: tabular-nums; }
+table.data td.strong { font-weight: 600; color: var(--fg); }
+table.data tbody tr:nth-child(even) { background: #fafbfc; }
+table.data tbody tr:hover { background: var(--muted); }
+
+tr.row-surplus { background: rgba(245,158,11,0.05) !important; }
+tr.row-deficit { background: rgba(239,68,68,0.05) !important; }
+tr.row-ok      { background: rgba(22,163,74,0.04) !important; }
+
+.status-badge { display: inline-block; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.status-badge.surplus { background: var(--warning); color: #fff; }
+.status-badge.deficit { background: var(--danger); color: #fff; }
+.status-badge.ok { background: var(--success); color: #fff; }
+
+.gap-pos { color: var(--warning); font-weight: 700; }
+.gap-neg { color: var(--danger); font-weight: 700; }
+.gap-zero { color: var(--success); font-weight: 600; }
+
+.grade-box { display: inline-block; padding: 1px 7px; border-radius: 3px; color: #fff; font-weight: 700; font-size: 10px; }
+.grade-A { background: #16a34a; }
+.grade-B { background: #2563eb; }
+.grade-C { background: #d97706; }
+.grade-D { background: #9ca3af; }
+
+.side-panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 12px; }
+.side-panel-title { font-size: 10px; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border-soft); }
+.grade-row { display: flex; align-items: center; gap: 7px; font-size: 11px; padding: 3px 0; }
+.grade-row .name { color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.type-section-header { background: var(--accent-soft); color: var(--navy); padding: 8px 12px; font-weight: 700; font-size: 11px; letter-spacing: 0.05em; border-left: 3px solid var(--accent); }
+.type-section-header.protol { background: rgba(29,78,216,0.08); color: #1d4ed8; border-left-color: #1d4ed8; }
+.type-section-header.box    { background: rgba(124,58,237,0.08); color: #7c3aed; border-left-color: #7c3aed; }
+.type-section-header.mutasi { background: rgba(217,119,6,0.08); color: #d97706; border-left-color: #d97706; }
+.type-pill { display: inline-block; padding: 2px 7px; border-radius: 3px; color: #fff; font-weight: 600; font-size: 10px; letter-spacing: 0.03em; }
+.type-pill.protol { background: #1d4ed8; }
+.type-pill.box { background: #7c3aed; }
+.type-pill.mutasi { background: #d97706; }
+.priority-pill { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; color: #fff; }
+.priority-pill.high { background: var(--danger); }
+.priority-pill.normal { background: #6b7280; }
+
+#api-loading-overlay { position: fixed; inset: 0; background: rgba(246,247,249,0.97); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+.spinner { width: 28px; height: 28px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#loadingProgressWrap { width: 240px; height: 4px; background: var(--border); border-radius: 10px; overflow: hidden; margin-top: 10px; }
+#loadingProgressBar { width: 0%; height: 100%; background: linear-gradient(90deg, var(--navy), var(--accent)); transition: width 0.4s ease; }
+#loadingStatus { font-size: 11.5px; color: var(--fg-muted); margin-top: 8px; font-weight: 500; }
+#loadingPercent { font-size: 10px; color: var(--fg-soft); margin-top: 3px; font-weight: 600; letter-spacing: 0.05em; }
+
+.footer { display: flex; align-items: center; gap: 8px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--border); font-size: 10px; color: var(--fg-muted); }
+.footer-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+.panel-hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="api-loading-overlay">
+  <div class="spinner"></div>
+  <div style="font-weight:600;font-size:12px;color:var(--fg);">Memuat data</div>
+  <div id="loadingProgressWrap"><div id="loadingProgressBar"></div></div>
+  <div id="loadingStatus">Menghubungi server…</div>
+  <div id="loadingPercent">0%</div>
+</div>
+
+<div class="top-strip"></div>
+
+<div class="shell">
+
+  <header class="header">
+    <div class="brand">
+      <div class="brand-mark">Z</div>
+      <div>
+        <div class="brand-title">Zuma Stock Redistribution</div>
+        <div class="brand-sub">Detail · Transfer Recommendation · Store Grade</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="pill">Snapshot <strong id="rdSnapshotLabel">—</strong></span>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi-card surplus"><div class="kpi-label">Surplus SKU</div><div class="kpi-value surplus tabular" id="rdSurplusCount">—</div><div class="kpi-sub">On hand &gt; target</div></div>
+    <div class="kpi-card deficit"><div class="kpi-label">Restock SKU</div><div class="kpi-value deficit tabular" id="rdDeficitCount">—</div><div class="kpi-sub">On hand &lt; target</div></div>
+    <div class="kpi-card ok"><div class="kpi-label">Aman SKU</div><div class="kpi-value ok tabular" id="rdOkCount">—</div><div class="kpi-sub">On hand = target</div></div>
+  </div>
+
+  <div class="tab-nav">
+    <button class="tab-btn active" id="rdTabDetail" onclick="switchRdTab('detail')">Detail</button>
+    <button class="tab-btn" id="rdTabTransfer" onclick="switchRdTab('transfer')">Transfer Recs</button>
+  </div>
+
+  <div class="filter-bar">
+    <div class="filter-group" style="min-width:180px;flex:1;">
+      <label class="filter-label">Store</label>
+      <select id="rdFilterStore" class="filter-select" onchange="renderRdTable()"><option value="">Semua Store</option></select>
+    </div>
+    <div class="filter-group" style="min-width:130px;">
+      <label class="filter-label">Status</label>
+      <select id="rdFilterStatus" class="filter-select" onchange="renderRdTable()">
+        <option value="">Semua Status</option><option value="surplus">Surplus</option><option value="deficit">Restock</option><option value="ok">Aman</option>
+      </select>
+    </div>
+    <div class="filter-group" style="min-width:120px;">
+      <label class="filter-label">Series</label>
+      <select id="rdFilterSeries" class="filter-select" onchange="renderRdTable()"><option value="">Semua Series</option></select>
+    </div>
+    <div class="filter-group" style="min-width:100px;">
+      <label class="filter-label">Gender</label>
+      <select id="rdFilterGender" class="filter-select" onchange="renderRdTable()"><option value="">Semua Gender</option></select>
+    </div>
+    <div class="filter-group" style="min-width:80px;">
+      <label class="filter-label">Tier</label>
+      <select id="rdFilterTier" class="filter-select" onchange="renderRdTable()">
+        <option value="">Semua Tier</option><option>1</option><option>2</option><option>3</option><option>4</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label">&nbsp;</label>
+      <button class="btn btn-primary" id="btnExport" onclick="exportCurrent()">📥 Export XLSX</button>
+    </div>
+    <div class="filter-group" style="margin-left:auto;">
+      <label class="filter-label">Rows</label>
+      <div id="rdRowCount" style="font-size:11px;color:var(--fg-soft);padding:6px 0;">—</div>
+    </div>
+  </div>
+
+  <!-- DETAIL TAB -->
+  <div id="rdDetailSection">
+    <div class="chip-row" style="margin-bottom:10px;">
+      <button class="chip active" id="rdStatusBtnAll" onclick="rdSetStatus('')">Semua</button>
+      <button class="chip surplus" id="rdStatusBtnSurplus" onclick="rdSetStatus('surplus')">Surplus</button>
+      <button class="chip deficit" id="rdStatusBtnRestock" onclick="rdSetStatus('deficit')">Restock</button>
+      <button class="chip ok" id="rdStatusBtnOk" onclick="rdSetStatus('ok')">Aman</button>
+    </div>
+    <div class="layout-split">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Stock Detail per SKU × Store</div>
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Store</th><th>Kode Mix</th><th>Nama Barang</th><th class="center">Size</th><th>Gender</th><th>Series</th><th class="center">Tipe</th><th class="center">Tier</th><th class="right">Ideal</th><th class="right">On Hand</th><th class="right">Gap</th><th class="center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="rdDetailBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="side-panel" id="rdDetailSummaryPanel">
+        <div class="side-panel-title">Grade Toko</div>
+        <div id="rdGradeList" style="font-size:11px;color:var(--fg-soft);">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSFER TAB -->
+  <div id="rdTransferSection" class="panel-hidden">
+    <div class="chip-row" style="margin-bottom:10px;">
+      <button class="chip active" id="rdTypeBtnAll" onclick="rdSetType('')">Semua</button>
+      <button class="chip protol" id="rdTypeBtnProtol" onclick="rdSetType('WH Protol → Store')">RO Protol</button>
+      <button class="chip box" id="rdTypeBtnBox" onclick="rdSetType('RO Box')">RO Box</button>
+      <button class="chip mutasi" id="rdTypeBtnMutasi" onclick="rdSetType('Store Surplus → WH')">Mutasi ke WH</button>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Transfer Recommendation</div></div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead id="rdTransferHead"></thead>
+          <tbody id="rdTransferBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-dot"></span>
+    <span>Sumber data: <strong style="color:var(--fg)">srv1346756.hstgr.cloud</strong> · Endpoint: <code>/api/redistribution</code></span>
+  </div>
+
+</div>
+
+<script>
+const API_BASE = 'https://srv1346756.hstgr.cloud';
+const API_KEY = '97d25067-a2ca-44ba-ac5b-61539b627271';
+
+async function fetchAPI(path) {
+    const res = await fetch(API_BASE + path, { headers: { 'X-API-Key': API_KEY } });
+    if (!res.ok) throw new Error('API error ' + res.status + ' for ' + path);
+    return res.json();
+}
+
+let rdData = null;
+let allData = {};
+let rdCurrentTab = 'detail';
+let rdActiveType = '';
+let rdActiveStatus = '';
+
+function formatNum(n) { return Number(n || 0).toLocaleString('id-ID'); }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+async function loadData() {
+    const overlay = document.getElementById('api-loading-overlay');
+    if (overlay) overlay.style.display = 'flex';
+    var total = 2, done = 0;
+    function progress(label) {
+        done++;
+        var pct = Math.round((done/total)*100);
+        var bar = document.getElementById('loadingProgressBar');
+        var pctEl = document.getElementById('loadingPercent');
+        var st = document.getElementById('loadingStatus');
+        if (bar) bar.style.width = pct + '%';
+        if (pctEl) pctEl.textContent = pct + '%';
+        if (st) st.textContent = label;
+    }
+    function trackFetch(url, label, fallback) {
+        return fetchAPI(url).then(d=>{progress(label);return d;}).catch(()=>{progress(label);return fallback;});
+    }
+    try {
+        const [rd, stock] = await Promise.all([
+            trackFetch('/api/redistribution?t=' + Date.now(), 'Data redistribusi dimuat…', null),
+            trackFetch('/api/stock', 'Data stok dimuat…', {}),
+        ]);
+        if (!rd) throw new Error('Data redistribusi tidak tersedia dari server');
+        rdData = rd;
+        allData = stock || {};
+        var el;
+        if (el = document.getElementById('rdSnapshotLabel')) el.textContent = rdData.snapshot_date || '—';
+        if (el = document.getElementById('rdSurplusCount')) el.textContent = formatNum((rdData.summary || {}).surplus_count);
+        if (el = document.getElementById('rdDeficitCount')) el.textContent = formatNum((rdData.summary || {}).deficit_count);
+        if (el = document.getElementById('rdOkCount'))      el.textContent = formatNum((rdData.summary || {}).ok_count);
+        populateRdFilters();
+        renderGradeList();
+        renderRdTable();
+        if (overlay) overlay.style.display = 'none';
+    } catch (err) {
+        console.error('Load failed:', err);
+        var st = document.getElementById('loadingStatus');
+        if (st) { st.textContent = 'Gagal memuat: ' + err.message; st.style.color = 'var(--danger)'; }
+    }
+}
+
+function populateRdFilters() {
+    if (!rdData || !rdData.detail) return;
+    var uniq = function(arr) { var s = {}; arr.forEach(function(v){ if (v) s[v] = true; }); return Object.keys(s).sort(); };
+    var stores = uniq(rdData.detail.map(function(d){return d.store;}));
+    var series = uniq(rdData.detail.map(function(d){return d.series;}));
+    var genders = uniq(rdData.detail.map(function(d){return d.gender;}));
+    document.getElementById('rdFilterStore').innerHTML   = '<option value="">Semua Store</option>'  + stores.map(function(s){return '<option>' + esc(s) + '</option>';}).join('');
+    document.getElementById('rdFilterSeries').innerHTML  = '<option value="">Semua Series</option>' + series.map(function(s){return '<option>' + esc(s) + '</option>';}).join('');
+    document.getElementById('rdFilterGender').innerHTML  = '<option value="">Semua Gender</option>' + genders.map(function(g){return '<option>' + esc(g) + '</option>';}).join('');
+}
+
+function renderGradeList() {
+    var list = document.getElementById('rdGradeList');
+    if (!list) return;
+    var grades = (rdData && rdData.store_grades) || [];
+    if (!grades.length) { list.innerHTML = '<span style="color:var(--fg-soft)">Tidak ada data grade</span>'; return; }
+    list.innerHTML = grades.map(function(sg){
+        var short = String(sg.store).replace(/^ZUMA /i,'').replace(/^Zuma /,'');
+        return '<div class="grade-row"><span class="grade-box grade-' + esc(sg.grade || 'D') + '">' + esc(sg.grade || '?') + '</span><span class="name">' + esc(short) + '</span></div>';
+    }).join('');
+}
+
+function rdSetStatus(status) {
+    rdActiveStatus = status;
+    var map = { '': 'rdStatusBtnAll', 'surplus': 'rdStatusBtnSurplus', 'deficit': 'rdStatusBtnRestock', 'ok': 'rdStatusBtnOk' };
+    Object.keys(map).forEach(function(k) {
+        var b = document.getElementById(map[k]);
+        if (b) b.classList.toggle('active', k === status);
+    });
+    renderRdTable();
+}
+
+function rdSetType(type) {
+    rdActiveType = type;
+    var map = { '': 'rdTypeBtnAll', 'WH Protol → Store': 'rdTypeBtnProtol', 'RO Box': 'rdTypeBtnBox', 'Store Surplus → WH': 'rdTypeBtnMutasi' };
+    Object.keys(map).forEach(function(k) {
+        var b = document.getElementById(map[k]);
+        if (b) b.classList.toggle('active', k === type);
+    });
+    renderRdTable();
+}
+
+function switchRdTab(tab) {
+    rdCurrentTab = tab;
+    document.getElementById('rdDetailSection').classList.toggle('panel-hidden', tab !== 'detail');
+    document.getElementById('rdTransferSection').classList.toggle('panel-hidden', tab !== 'transfer');
+    document.getElementById('rdTabDetail').classList.toggle('active', tab === 'detail');
+    document.getElementById('rdTabTransfer').classList.toggle('active', tab === 'transfer');
+    renderRdTable();
+}
+
+function _getRdFilters() {
+    return {
+        fStore:  (document.getElementById('rdFilterStore')  || {}).value || '',
+        fStatus: (document.getElementById('rdFilterStatus') || {}).value || '',
+        fSeries: (document.getElementById('rdFilterSeries') || {}).value || '',
+        fGender: (document.getElementById('rdFilterGender') || {}).value || '',
+        fTier:   (document.getElementById('rdFilterTier')   || {}).value || '',
+    };
+}
+
+function renderRdTable() {
+    if (!rdData) return;
+    var f = _getRdFilters();
+    if (rdCurrentTab === 'detail') renderDetail(f); else renderTransfer(f);
+}
+
+function renderDetail(f) {
+    var rows = (rdData.detail || []).slice();
+    if (f.fStore)  rows = rows.filter(function(r){return r.store === f.fStore;});
+    if (f.fStatus) rows = rows.filter(function(r){return r.status === f.fStatus;});
+    if (rdActiveStatus) rows = rows.filter(function(r){return r.status === rdActiveStatus;});
+    if (f.fSeries) rows = rows.filter(function(r){return r.series === f.fSeries;});
+    if (f.fGender) rows = rows.filter(function(r){return r.gender === f.fGender;});
+    if (f.fTier)   rows = rows.filter(function(r){return r.tier === f.fTier;});
+
+    document.getElementById('rdRowCount').textContent = formatNum(rows.length) + ' rows';
+    var tbody = document.getElementById('rdDetailBody');
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:40px;color:var(--fg-soft);">Tidak ada data</td></tr>'; return; }
+
+    var limit = 500;
+    var display = rows.slice(0, limit);
+    var html = display.map(function(r) {
+        var statusLabel = r.status === 'surplus' ? 'Surplus' : (r.status === 'deficit' ? 'Restock' : 'Aman');
+        var gapCls = r.gap > 0 ? 'gap-pos' : (r.gap < 0 ? 'gap-neg' : 'gap-zero');
+        var gapStr = (r.gap > 0 ? '+' : '') + formatNum(r.gap);
+        return '<tr class="row-' + esc(r.status) + '">' +
+            '<td class="strong">' + esc(r.store) + '</td>' +
+            '<td style="font-family:ui-monospace,monospace;font-size:10.5px;">' + esc(r.kode_mix) + '</td>' +
+            '<td>' + esc(r.artikel) + '</td>' +
+            '<td class="center">' + esc(r.ukuran) + '</td>' +
+            '<td>' + esc(r.gender) + '</td>' +
+            '<td>' + esc(r.series) + '</td>' +
+            '<td class="center">' + esc(r.tipe || '—') + '</td>' +
+            '<td class="center">' + esc(r.tier || '—') + '</td>' +
+            '<td class="right">' + formatNum(r.target) + '</td>' +
+            '<td class="right">' + formatNum(r.on_hand) + '</td>' +
+            '<td class="right ' + gapCls + '">' + gapStr + '</td>' +
+            '<td class="center"><span class="status-badge ' + esc(r.status) + '">' + statusLabel + '</span></td>' +
+            '</tr>';
+    }).join('');
+    if (rows.length > limit) html += '<tr><td colspan="12" style="text-align:center;padding:12px;color:var(--fg-soft);font-style:italic;background:var(--muted);">Menampilkan ' + limit + ' dari ' + formatNum(rows.length) + '. Persempit dengan filter atau export XLSX untuk lengkap.</td></tr>';
+    tbody.innerHTML = html;
+}
+
+function renderTransfer(f) {
+    var rows = (rdData.transfers || []).slice();
+    if (f.fStore) rows = rows.filter(function(r){return r.dari === f.fStore || r.ke === f.fStore;});
+    if (f.fSeries) rows = rows.filter(function(r){ var d = (rdData.detail || []).find(function(dd){return dd.kode_mix === r.kode_mix;}); return d && d.series === f.fSeries; });
+    if (f.fGender) rows = rows.filter(function(r){ var d = (rdData.detail || []).find(function(dd){return dd.kode_mix === r.kode_mix;}); return d && d.gender === f.fGender; });
+    if (rdActiveType) rows = rows.filter(function(r){return r.source_type === rdActiveType;});
+
+    document.getElementById('rdRowCount').textContent = formatNum(rows.length) + ' transfers';
+    var isBoxOnly = rdActiveType === 'RO Box';
+
+    var thead = document.getElementById('rdTransferHead');
+    if (thead) {
+        var cols = ['Tipe','Grade','Asal','Tujuan','Kode Mix','Kode Kecil'];
+        if (!isBoxOnly) cols.push('Kode Barang');
+        cols = cols.concat(['Nama Barang','Size','Ver','Gender','Series','Tipe','Tier','Qty','Satuan']);
+        thead.innerHTML = '<tr>' + cols.map(function(c){
+            var align = (c === 'Qty' ? 'right' : (c === 'Asal' || c === 'Tujuan' || c === 'Kode Mix' || c === 'Kode Kecil' || c === 'Kode Barang' || c === 'Nama Barang' ? '' : 'center'));
+            return '<th' + (align ? ' class="' + align + '"' : '') + '>' + c + '</th>';
+        }).join('') + '</tr>';
+    }
+
+    var tbody = document.getElementById('rdTransferBody');
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="16" style="text-align:center;padding:40px;color:var(--fg-soft);">Tidak ada transfer</td></tr>'; return; }
+
+    var groups = [
+        { key: 'WH Protol → Store', label: 'RO Protol', cls: 'protol', sectionLabel: 'Restock dari WH Protol → Toko' },
+        { key: 'RO Box',            label: 'RO Box',    cls: 'box',    sectionLabel: 'Order Baru (RO Box) → Toko' },
+        { key: 'Store Surplus → WH',label: 'Mutasi WH', cls: 'mutasi', sectionLabel: 'Mutasi ke WHS Protol — Toko → WHS Protol' },
+    ];
+    groups.forEach(function(g){ g.rows = []; });
+    var detailMeta = {};
+    (rdData.detail || []).forEach(function(d) { if (d.kode_mix) detailMeta[d.kode_mix] = { tier: d.tier||'—', gender: d.gender||'—', series: d.series||'—', tipe: d.tipe||'—' }; });
+
+    var kbMap = {};
+    ['DDD','MBB','LJBB','UBB'].forEach(function(ent) {
+        ['warehouse','retail'].forEach(function(st) {
+            var items = allData[ent] && allData[ent][st]; if (!items) return;
+            items.forEach(function(item){ var k = (item.kode||'').toLowerCase(), sz = item.size||''; if (k && sz) kbMap[k+'|'+sz] = (item.kode_kecil||'').toUpperCase(); });
+        });
+    });
+    function getKB(kk, uk) { var found = kbMap[(kk||'').toLowerCase()+'|'+(uk||'')]; if (found) return found; if (kk && uk) return (kk+'Z'+String(uk).split('/')[0]).toUpperCase(); return ''; }
+
+    rows.forEach(function(r) {
+        var grp = groups.find(function(g){return g.key === r.source_type;}) || groups[2];
+        grp.rows.push(r);
+    });
+
+    var surplusLimit = 300;
+    var colCount = isBoxOnly ? 15 : 16;
+    var html = '';
+    groups.forEach(function(grp) {
+        if (!grp.rows.length) return;
+        html += '<tr><td colspan="' + colCount + '" class="type-section-header ' + grp.cls + '">' + grp.sectionLabel + ' <span style="opacity:0.6;font-weight:400;">(' + formatNum(grp.rows.length) + ' item)</span></td></tr>';
+        var display = (grp.key === 'Store Surplus → WH') ? grp.rows.slice(0, surplusLimit) : grp.rows;
+        display.forEach(function(r) {
+            var meta = detailMeta[r.kode_mix] || { tier:'—', gender:'—', series:'—', tipe:'—' };
+            var isBox = r.source_type === 'RO Box';
+            var isMutasi = r.source_type === 'Store Surplus → WH';
+            var asal = isBox ? 'WHS Pusat' : (r.source_type === 'WH Protol → Store' ? 'WHS Protol' : r.dari);
+            var tujuan = isMutasi ? 'WHS Protol' : r.ke;
+            var kodeBarang = isBox ? '—' : getKB(r.kode_kecil, r.ukuran);
+            var sizeDisplay = isBox ? 'Full Assortment' : (r.ukuran || '—');
+            var kuantitas = isBox ? 'box' : 'pairs';
+            var grade = r.store_grade || '';
+            var gradeHtml = grade ? '<span class="grade-box grade-' + esc(grade) + '">' + esc(grade) + '</span>' : '<span style="color:var(--fg-soft)">—</span>';
+            html += '<tr>' +
+                '<td class="center"><span class="type-pill ' + grp.cls + '">' + grp.label + '</span></td>' +
+                '<td class="center">' + gradeHtml + '</td>' +
+                '<td>' + esc(asal) + '</td>' +
+                '<td>' + esc(tujuan) + '</td>' +
+                '<td style="font-family:ui-monospace,monospace;font-size:10.5px;">' + esc(r.kode_mix) + '</td>' +
+                '<td style="font-family:ui-monospace,monospace;font-size:10.5px;">' + esc(r.kode_kecil) + '</td>' +
+                (isBoxOnly ? '' : '<td style="font-family:ui-monospace,monospace;font-size:10.5px;">' + esc(kodeBarang) + '</td>') +
+                '<td>' + esc(r.artikel) + '</td>' +
+                '<td class="center">' + esc(sizeDisplay) + '</td>' +
+                '<td class="center" style="background:rgba(0,226,115,0.08);">' + esc(r.version || '—') + '</td>' +
+                '<td class="center">' + esc(meta.gender) + '</td>' +
+                '<td class="center">' + esc(meta.series) + '</td>' +
+                '<td class="center">' + esc(meta.tipe) + '</td>' +
+                '<td class="center" style="background:rgba(212,162,76,0.1);">' + esc(meta.tier) + '</td>' +
+                '<td class="right" style="font-weight:700;">' + formatNum(r.qty) + '</td>' +
+                '<td class="center" style="font-size:10px;color:var(--fg-soft);">' + kuantitas + '</td>' +
+                '</tr>';
+        });
+        if (grp.key === 'Store Surplus → WH' && grp.rows.length > surplusLimit) {
+            html += '<tr><td colspan="' + colCount + '" style="text-align:center;padding:10px;color:var(--fg-soft);font-style:italic;background:var(--muted);">Menampilkan ' + surplusLimit + ' dari ' + formatNum(grp.rows.length) + ' baris surplus. Filter by store untuk lihat semua.</td></tr>';
+        }
+    });
+    tbody.innerHTML = html;
+}
+
+// === Export ===
+function applyTableStyle(ws, leftCols) {
+    if (!ws['!ref']) return;
+    var range = XLSX.utils.decode_range(ws['!ref']);
+    var border = {top:{style:'thin',color:{rgb:'999999'}},bottom:{style:'thin',color:{rgb:'999999'}},left:{style:'thin',color:{rgb:'999999'}},right:{style:'thin',color:{rgb:'999999'}}};
+    var headerStyle = {alignment:{horizontal:'center',vertical:'center',wrapText:true},font:{bold:true,color:{rgb:'FFFFFF'},sz:10},fill:{fgColor:{rgb:'002A3A'}},border:border};
+    var cellCenter = {alignment:{horizontal:'center',vertical:'center'},font:{sz:10},border:border};
+    var cellLeft = {alignment:{horizontal:'left',vertical:'center'},font:{sz:10},border:border};
+    var numFormat = {alignment:{horizontal:'right',vertical:'center'},font:{sz:10},border:border,numFmt:'#,##0'};
+    var left = leftCols || [];
+    for (var r = range.s.r; r <= range.e.r; r++) {
+        for (var c = range.s.c; c <= range.e.c; c++) {
+            var addr = XLSX.utils.encode_cell({r:r,c:c});
+            if (!ws[addr]) ws[addr] = {v:'',t:'s'};
+            if (r === 0) ws[addr].s = headerStyle;
+            else if (left.indexOf(c) >= 0) ws[addr].s = cellLeft;
+            else if (ws[addr].t === 'n') ws[addr].s = numFormat;
+            else ws[addr].s = cellCenter;
+        }
+    }
+}
+
+function exportCurrent() {
+    if (!rdData) { alert('Data belum dimuat'); return; }
+    if (typeof XLSX === 'undefined') { alert('Library XLSX belum ter-load'); return; }
+    if (rdCurrentTab === 'detail') exportRdDetail(); else exportRdTransfer();
+}
+
+function exportRdDetail() {
+    var f = _getRdFilters();
+    var detail = (rdData.detail || []).slice();
+    if (f.fStore)  detail = detail.filter(function(r){return r.store === f.fStore;});
+    if (f.fStatus) detail = detail.filter(function(r){return r.status === f.fStatus;});
+    if (rdActiveStatus) detail = detail.filter(function(r){return r.status === rdActiveStatus;});
+    if (f.fSeries) detail = detail.filter(function(r){return r.series === f.fSeries;});
+    if (f.fGender) detail = detail.filter(function(r){return r.gender === f.fGender;});
+    if (f.fTier)   detail = detail.filter(function(r){return r.tier === f.fTier;});
+    if (!detail.length) { alert('Tidak ada data untuk di-export'); return; }
+
+    var headers = ['Store','Kode Mix','Nama Barang','Size','Gender','Series','Tipe','Tier','Stok Ideal','On Hand','Gap','Status'];
+    var toRow = function(r) {
+        var statusLabel = r.status === 'deficit' ? 'Restock' : (r.status === 'ok' ? 'Aman' : (r.status === 'surplus' ? 'Surplus' : r.status));
+        return [r.store, r.kode_mix, r.artikel, r.ukuran, r.gender, r.series, r.tipe||'', r.tier||'', r.target, r.on_hand, r.gap, statusLabel];
+    };
+    var wb = XLSX.utils.book_new();
+    var leftCols = [0,1,2,3,4,5,6];
+    var widths = [{wch:22},{wch:16},{wch:28},{wch:8},{wch:8},{wch:12},{wch:8},{wch:6},{wch:10},{wch:10},{wch:8},{wch:10}];
+    var statusColors = { 'Restock': 'FECACA', 'Surplus': 'FEF3C7', 'Aman': 'D1FAE5' };
+    var statusTextColors = { 'Restock': 'DC2626', 'Surplus': 'D97706', 'Aman': '16A34A' };
+    function applyStatusColor(ws, dataRows) {
+        var statusColIdx = 11;
+        dataRows.forEach(function(_, i) {
+            var cellRef = XLSX.utils.encode_cell({ r: i + 1, c: statusColIdx });
+            if (ws[cellRef]) {
+                var label = ws[cellRef].v;
+                var bg = statusColors[label];
+                var fg = statusTextColors[label];
+                if (bg) ws[cellRef].s = { fill: { fgColor: { rgb: bg } }, font: { bold: true, color: { rgb: fg }, sz: 10 }, alignment: { horizontal: 'center', vertical: 'center' }, border: { top:{style:'thin',color:{rgb:'999999'}}, bottom:{style:'thin',color:{rgb:'999999'}}, left:{style:'thin',color:{rgb:'999999'}}, right:{style:'thin',color:{rgb:'999999'}} } };
+            }
+        });
+    }
+    var summaryRows = detail.map(toRow);
+    var wsSummary = XLSX.utils.aoa_to_sheet([headers].concat(summaryRows));
+    wsSummary['!cols'] = widths.slice();
+    applyTableStyle(wsSummary, leftCols);
+    applyStatusColor(wsSummary, summaryRows);
+    XLSX.utils.book_append_sheet(wb, wsSummary, 'SUMMARY');
+
+    var groups = {};
+    detail.forEach(function(r){ if (!groups[r.store]) groups[r.store] = []; groups[r.store].push(r); });
+    Object.keys(groups).sort().forEach(function(store) {
+        var storeRows = groups[store].map(toRow);
+        var ws = XLSX.utils.aoa_to_sheet([headers].concat(storeRows));
+        ws['!cols'] = widths.slice();
+        applyTableStyle(ws, leftCols);
+        applyStatusColor(ws, storeRows);
+        XLSX.utils.book_append_sheet(wb, ws, store.replace(/[\\\/?*\[\]:]/g, '').slice(0, 31));
+    });
+    XLSX.writeFile(wb, 'rd_detail_' + (rdData.snapshot_date || 'export') + '.xlsx');
+}
+
+function exportRdTransfer() {
+    var f = _getRdFilters();
+    var transfers = (rdData.transfers || []).slice();
+    if (f.fStore) transfers = transfers.filter(function(r){return r.dari === f.fStore || r.ke === f.fStore;});
+    if (!transfers.length) { alert('Tidak ada data transfer untuk di-export'); return; }
+
+    var metaLookup = {};
+    (rdData.detail || []).forEach(function(d){ if (!metaLookup[d.kode_mix]) metaLookup[d.kode_mix] = { gender: d.gender||'', series: d.series||'', tipe: d.tipe||'', tier: d.tier||'' }; });
+    var kbLookup = {};
+    ['DDD','MBB','LJBB','UBB'].forEach(function(ent) {
+        ['warehouse','retail'].forEach(function(st) {
+            var items = allData[ent] && allData[ent][st]; if (!items) return;
+            items.forEach(function(item){ var k = (item.kode||'').toLowerCase(), sz = item.size||''; if (k && sz) kbLookup[k+'|'+sz] = (item.kode_kecil||'').toUpperCase(); });
+        });
+    });
+    function getKB(kk, uk) { var found = kbLookup[(kk||'').toLowerCase()+'|'+(uk||'')]; if (found) return found; if (kk && uk) return (kk+'Z'+String(uk).split('/')[0]).toUpperCase(); return ''; }
+    function getMeta(kodeMix) { return metaLookup[kodeMix] || { gender:'', series:'', tipe:'', tier:'' }; }
+
+    var roProtolItems = transfers.filter(function(r){return r.source_type === 'WH Protol → Store';});
+    var roBoxItems    = transfers.filter(function(r){return r.source_type === 'RO Box';});
+    var mutasiItems   = transfers.filter(function(r){return r.source_type === 'Store Surplus → WH';});
+
+    roProtolItems.sort(function(a,b){return (parseInt(a.version)||0) - (parseInt(b.version)||0);});
+    roBoxItems.sort(function(a,b){return (parseInt(a.version)||0) - (parseInt(b.version)||0);});
+    mutasiItems.sort(function(a,b){return (parseInt(b.version)||0) - (parseInt(a.version)||0);});
+
+    var wb = XLSX.utils.book_new();
+    if (roProtolItems.length) {
+        var h = ['Asal','Tujuan','Kode Mix','Kode Kecil','Kode Barang','Nama Barang','Size','Version','Gender','Series','Tipe','Tier','Qty','Satuan'];
+        var rows = roProtolItems.map(function(r){ var m=getMeta(r.kode_mix); return ['WHS Protol', r.ke||'-', r.kode_mix, r.kode_kecil||'', getKB(r.kode_kecil, r.ukuran), r.artikel, r.ukuran, r.version||'', m.gender, m.series, m.tipe, m.tier, r.qty, 'pairs']; });
+        var ws = XLSX.utils.aoa_to_sheet([h].concat(rows));
+        ws['!cols'] = [{wch:16},{wch:20},{wch:16},{wch:12},{wch:16},{wch:28},{wch:8},{wch:8},{wch:8},{wch:12},{wch:8},{wch:6},{wch:8},{wch:8}];
+        applyTableStyle(ws, [0,1,2,3,4,5]);
+        XLSX.utils.book_append_sheet(wb, ws, 'RO Protol');
+    }
+    if (roBoxItems.length) {
+        var h = ['Asal','Tujuan','Kode Mix','Kode Kecil','Nama Barang','Size','Version','Gender','Series','Tipe','Tier','Qty','Satuan'];
+        var rows = roBoxItems.map(function(r){ var m=getMeta(r.kode_mix); return ['WHS Pusat', r.ke||'-', r.kode_mix, r.kode_kecil||'', r.artikel, 'Full Assortment', r.version||'', m.gender, m.series, m.tipe, m.tier, r.qty, 'box']; });
+        var ws = XLSX.utils.aoa_to_sheet([h].concat(rows));
+        ws['!cols'] = [{wch:12},{wch:20},{wch:16},{wch:12},{wch:28},{wch:14},{wch:8},{wch:8},{wch:12},{wch:8},{wch:6},{wch:8},{wch:8}];
+        applyTableStyle(ws, [0,1,2,3,4]);
+        XLSX.utils.book_append_sheet(wb, ws, 'RO Box');
+    }
+    if (mutasiItems.length) {
+        var h = ['Asal','Tujuan','Kode Mix','Kode Kecil','Kode Barang','Nama Barang','Size','Version','Gender','Series','Tipe','Tier','Qty','Satuan'];
+        var rows = mutasiItems.map(function(r){ var m=getMeta(r.kode_mix); return [r.dari||'-', 'WHS Protol', r.kode_mix, r.kode_kecil||'', getKB(r.kode_kecil, r.ukuran), r.artikel, r.ukuran, r.version||'', m.gender, m.series, m.tipe, m.tier, r.qty, 'pairs']; });
+        var ws = XLSX.utils.aoa_to_sheet([h].concat(rows));
+        ws['!cols'] = [{wch:20},{wch:16},{wch:16},{wch:12},{wch:16},{wch:28},{wch:8},{wch:8},{wch:8},{wch:12},{wch:8},{wch:6},{wch:8},{wch:8}];
+        applyTableStyle(ws, [0,1,2,3,4,5]);
+        XLSX.utils.book_append_sheet(wb, ws, 'Mutasi ke WH');
+    }
+    XLSX.writeFile(wb, 'rd_transfer_recs_' + (rdData.snapshot_date || 'export') + '.xlsx');
+}
+
+document.addEventListener('DOMContentLoaded', loadData);
+</script>
+</body>
+</html>
